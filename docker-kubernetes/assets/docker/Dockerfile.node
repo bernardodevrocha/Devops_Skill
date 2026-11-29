@@ -1,0 +1,50 @@
+# syntax=docker/dockerfile:1
+# ---------------------------------------------------------------
+# Node.js — multi-stage, runtime distroless, não-root
+# Ajuste: NODE_VERSION, comando de build, pasta de saída, porta.
+# Produção: fixe as imagens por digest (FROM imagem:tag@sha256:...).
+# ---------------------------------------------------------------
+# Versões revisadas em 2026-11: Node 24 (LTS) + Debian 13 (trixie) nos 3 estágios.
+# Build e runtime precisam da mesma versão do Debian (glibc) por causa de módulos nativos.
+# Node 26 já é LTS: troque quando existir gcr.io/distroless/nodejs26-debian13.
+ARG NODE_VERSION=24
+
+# 1) Dependências de produção
+FROM node:${NODE_VERSION}-trixie-slim AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+# Token de registro privado (se houver) entra como secret, nunca como ARG/ENV:
+#   docker build --secret id=npm_token,env=NPM_TOKEN .
+# --ignore-scripts: não executa scripts de instalação (postinstall) das dependências,
+# um vetor comum de ataque de supply chain. Limitação: pacotes que compilam ou baixam
+# binário no install (bcrypt, sharp, prisma, esbuild...) ficam quebrados. Para eles,
+# mantenha a flag e libere só o pacote necessário, nomeando-o:
+#   npm ci --omit=dev --ignore-scripts && npm rebuild bcrypt sharp
+# (compilar módulo nativo pode exigir: apt-get install -y --no-install-recommends python3 make g++)
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --omit=dev --ignore-scripts
+
+# 2) Build (inclui devDependencies; nada daqui vai para a imagem final além do dist)
+FROM node:${NODE_VERSION}-trixie-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci
+COPY . .
+RUN npm run build
+
+# 3) Runtime mínimo: sem shell, sem npm, usuário 65532
+FROM gcr.io/distroless/nodejs${NODE_VERSION}-debian13:nonroot AS runtime
+LABEL org.opencontainers.image.description="minha-app" \
+      org.opencontainers.image.source="https://github.com/ORG/REPO"
+WORKDIR /app
+ENV NODE_ENV=production
+# Arquivos ficam com dono root (somente leitura para o usuário da app)
+COPY --from=deps  /app/node_modules ./node_modules
+COPY --from=build /app/dist         ./dist
+COPY package.json ./
+USER 65532:65532
+EXPOSE 3000
+# Distroless não tem shell/curl: health check fica no Compose/K8s (HTTP probe).
+# O entrypoint da imagem já é "node".
+CMD ["dist/server.js"]

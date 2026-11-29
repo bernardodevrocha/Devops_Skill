@@ -1,0 +1,86 @@
+# ---------------------------------------------------------------
+# App + Postgres, seguro por padrão. Versões revisadas em 2026-11.
+# Porta 3000 e UID 65532 = Dockerfile.node. Outra linguagem? Ajuste "ports" e
+# "user" (tabela "Porta e UID por template" no SKILL.md).
+# Antes de subir:
+#   mkdir -p secrets && openssl rand -base64 32 > secrets/db_password.txt
+#   echo "secrets/" >> .gitignore
+#   docker compose up -d --build
+# ---------------------------------------------------------------
+name: minha-app
+
+services:
+  app:
+    build: .
+    image: minha-app:dev
+    # Só acessível no próprio computador. Para servidor, coloque um proxy HTTPS
+    # (Caddy/Traefik) na frente e remova esta publicação.
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      DB_HOST: db
+      DB_NAME: app
+      DB_USER: app
+      DB_PASSWORD_FILE: /run/secrets/db_password   # a app lê a senha do arquivo
+    secrets: [db_password]
+    depends_on:
+      db:
+        condition: service_healthy
+    user: "65532:65532"                # mesmo UID do Dockerfile (10001 no Python)
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - "no-new-privileges:true"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+          pids: 200
+    networks: [frontend, backend]
+    restart: unless-stopped
+    logging:
+      driver: local
+      options: { max-size: "10m", max-file: "3" }
+
+  db:
+    image: postgres:18-alpine          # produção: fixe a versão completa ou digest
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      # Postgres 18+: monte /var/lib/postgresql (não mais .../data)
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    # Postgres precisa de algumas capabilities na inicialização; mantemos
+    # no-new-privileges e limites, sem publicar porta. Acesso pelo host em dev:
+    # ver "Redes" em references/docker-compose.md (exige uma segunda rede).
+    security_opt:
+      - "no-new-privileges:true"
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    networks: [backend]
+    restart: unless-stopped
+
+networks:
+  frontend: {}
+  backend:
+    internal: true                     # sem internet e SEM publicação de portas
+
+volumes:
+  db-data: {}
+
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt    # fora do Git!

@@ -1,0 +1,66 @@
+# Rede fechada por padrão + liberações explícitas.
+# Requer CNI com suporte a NetworkPolicy (Calico, Cilium, Antrea...).
+# 1) Bloqueia toda entrada e saída do namespace
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: minha-app
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# 2) Libera DNS para todos os pods do namespace
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: minha-app
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+---
+# 3) Gateway (proxy de entrada) -> app, na porta do container (3000 = Dockerfile.node).
+# Ajuste o namespace onde rodam os proxies do seu controller:
+#   Envoy Gateway: envoy-gateway-system | Traefik: traefik | Istio: o do Gateway
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-gateway
+  namespace: minha-app
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: minha-app }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: envoy-gateway-system }
+      ports:
+        - { protocol: TCP, port: 3000 }
+---
+# 4) App -> banco (ajuste seletor e porta; se o banco é externo, use ipBlock)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-app-to-db
+  namespace: minha-app
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: minha-app }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: postgres }
+      ports:
+        - { protocol: TCP, port: 5432 }

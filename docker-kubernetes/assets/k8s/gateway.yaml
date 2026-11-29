@@ -1,0 +1,72 @@
+# Exposição pública com TLS via Gateway API (padrão para clusters novos; substitui
+# o Ingress). Remova se a app for só interna.
+# Requer:
+#   - CRDs da Gateway API (v1) + um controller mantido. Exemplo usado aqui:
+#     Envoy Gateway (GatewayClass "eg"). Outros: Cilium, Istio, NGINX Gateway
+#     Fabric, Traefik, Gateway do provedor de nuvem (GKE/AKS/EKS).
+#   - cert-manager com suporte a Gateway API habilitado (config
+#     "enableGatewayAPI: true") e um ClusterIssuer "letsencrypt-prod" cujo solver
+#     HTTP-01 use "gatewayHTTPRoute" apontando para este Gateway.
+# Cluster com equipe de plataforma: o Gateway costuma já existir em outro namespace.
+# Nesse caso apague o Gateway abaixo e aponte os parentRefs dos HTTPRoutes para ele.
+# ATENÇÃO à cota: se o seu controller cria o Service LoadBalancer no namespace do
+# Gateway (Istio, NGINX Gateway Fabric...), a cota "services.loadbalancers: 0" do
+# namespace.yaml bloqueia — deixe o Gateway num namespace de infraestrutura.
+# Limite de body e rate limit não fazem parte do núcleo da Gateway API: configure na
+# política do controller (ex.: BackendTrafficPolicy/ClientTrafficPolicy no Envoy Gateway).
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: minha-app
+  namespace: minha-app
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod   # gera o Secret minha-app-tls
+spec:
+  gatewayClassName: eg                # ajuste ao seu controller
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      hostname: app.exemplo.com
+      allowedRoutes: { namespaces: { from: Same } }
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: app.exemplo.com
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - { kind: Secret, name: minha-app-tls }
+      allowedRoutes: { namespaces: { from: Same } }
+---
+# HTTP -> HTTPS (301). O desafio ACME do cert-manager cria uma rota mais específica
+# (/.well-known/acme-challenge/...), que tem precedência sobre este redirect.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: minha-app-redirect
+  namespace: minha-app
+spec:
+  parentRefs:
+    - { name: minha-app, sectionName: http }
+  hostnames: [app.exemplo.com]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: { scheme: https, statusCode: 301 }
+---
+# HTTPS -> Service da app
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: minha-app
+  namespace: minha-app
+spec:
+  parentRefs:
+    - { name: minha-app, sectionName: https }
+  hostnames: [app.exemplo.com]
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: / }
+      backendRefs:
+        - { name: minha-app, port: 80 }

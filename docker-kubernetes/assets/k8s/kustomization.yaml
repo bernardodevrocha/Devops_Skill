@@ -1,0 +1,34 @@
+# Base Kustomize. Use overlays (dev/prod) para mudar réplicas, imagem e recursos.
+#   kubectl kustomize .        -> ver o resultado
+#   kubectl diff -k .          -> ver o que muda no cluster
+#   kubectl apply -k .         -> aplicar (confira o contexto antes!)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: minha-app
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: minha-plataforma
+      app.kubernetes.io/managed-by: kustomize
+resources:
+  - namespace.yaml
+  - serviceaccount.yaml
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy.yaml
+  - pdb.yaml
+  # - hpa.yaml        # produção — habilite JUNTO com o patch abaixo
+  # - gateway.yaml    # só se for exposto publicamente (ou ingress.yaml, ver o arquivo)
+images:
+  - name: REGISTRO/minha-app
+    newTag: 1.0.0
+    # digest: sha256:...   # preferível à tag em produção
+# Com HPA, quem decide o número de réplicas é o HPA. Se "replicas" continuar no
+# Deployment, cada "kubectl apply -k" volta a escala para 2 (ex.: 8 -> 2 no pico).
+# Ao habilitar hpa.yaml, habilite este patch (de preferência só no overlay de prod).
+# Ao migrar um Deployment que já existe no cluster, veja o passo único em
+# references/k8s-operacao.md (seção 3) — senão o primeiro apply reduz para 1 réplica.
+# patches:
+#   - target: { kind: Deployment, name: minha-app }
+#     patch: |-
+#       - op: remove
+#         path: /spec/replicas

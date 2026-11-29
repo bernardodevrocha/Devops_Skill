@@ -1,0 +1,29 @@
+# ClusterIP: acessível só dentro do cluster. Exposição externa via Gateway API (gateway.yaml) com TLS.
+apiVersion: v1
+kind: Service
+metadata:
+  name: minha-app
+  namespace: minha-app
+  labels:
+    app.kubernetes.io/name: minha-app
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: minha-app
+    app.kubernetes.io/instance: minha-app
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Configuração NÃO sensível. Segredos vão em Secret, nunca aqui.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: minha-app-config
+  namespace: minha-app
+data:
+  NODE_ENV: production
+  DB_HOST: postgres.minha-app.svc.cluster.local
+  DB_NAME: app
+  DB_USER: app

@@ -1,0 +1,31 @@
+# ALTERNATIVA ao gateway.yaml — use só se o cluster JÁ tem um Ingress controller
+# MANTIDO (Traefik, HAProxy, F5 NGINX Ingress Controller, controller da nuvem...).
+# NÃO instale o ingress-nginx (kubernetes/ingress-nginx): foi aposentado em
+# março/2026 e não recebe mais correções de segurança. Se o cluster ainda o usa,
+# planeje a migração para Gateway API (ferramenta: kubernetes-sigs/ingress2gateway).
+# Requer cert-manager com um ClusterIssuer "letsencrypt-prod".
+# Redirect HTTPS, limite de body e rate limit são anotações específicas de cada
+# controller: adicione as do seu (consulte a documentação dele).
+# Ajuste também o namespace do controller na regra 3 do networkpolicy.yaml.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: minha-app
+  namespace: minha-app
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik           # ajuste: nome da IngressClass do seu controller
+  tls:
+    - hosts: [app.exemplo.com]
+      secretName: minha-app-tls
+  rules:
+    - host: app.exemplo.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: minha-app
+                port: { name: http }

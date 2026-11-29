@@ -1,0 +1,37 @@
+# Namespace com Pod Security Admission no nível "restricted":
+# o cluster recusa pods que rodem como root ou com privilégios.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: minha-app
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+# Valores padrão para containers que esquecerem de declarar recursos
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: padroes
+  namespace: minha-app
+spec:
+  limits:
+    - type: Container
+      defaultRequest: { cpu: 100m, memory: 128Mi }
+      default: { memory: 512Mi }
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: cota
+  namespace: minha-app
+spec:
+  hard:
+    requests.cpu: "4"
+    requests.memory: 8Gi
+    limits.memory: 16Gi
+    pods: "50"
+    services.loadbalancers: "0"
+    services.nodeports: "0"

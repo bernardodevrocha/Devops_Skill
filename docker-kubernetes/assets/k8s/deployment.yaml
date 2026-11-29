@@ -1,0 +1,96 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minha-app
+  namespace: minha-app
+  labels:
+    app.kubernetes.io/name: minha-app
+    app.kubernetes.io/instance: minha-app
+    app.kubernetes.io/component: api
+  annotations:
+    # As réplicas já são espalhadas por nó com topologySpreadConstraints (abaixo),
+    # alternativa mais nova e flexível que podAntiAffinity.
+    ignore-check.kube-linter.io/no-anti-affinity: "usa topologySpreadConstraints"
+# Porta 3000 e UID 65532 = Dockerfile.node. Outra linguagem? Ajuste containerPort,
+# runAsUser/runAsGroup/fsGroup e a porta do networkpolicy.yaml (tabela no SKILL.md).
+spec:
+  # Sem HPA: número fixo de réplicas. COM HPA: remova este campo (patch pronto no
+  # kustomization.yaml), senão cada apply desfaz a escala feita pelo HPA.
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels:                       # imutável: não coloque "version" aqui
+      app.kubernetes.io/name: minha-app
+      app.kubernetes.io/instance: minha-app
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: minha-app
+        app.kubernetes.io/instance: minha-app
+        app.kubernetes.io/component: api
+    spec:
+      serviceAccountName: minha-app
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532               # mesmo UID do Dockerfile
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app.kubernetes.io/name: minha-app }
+      containers:
+        - name: app
+          # Tag imutável, nunca "latest". Em produção, fixe o digest
+          # (campo "digest" em kustomization.yaml ou ":1.0.0@sha256:..." aqui).
+          image: REGISTRO/minha-app:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - configMapRef: { name: minha-app-config }
+          env:
+            - name: DB_PASSWORD_FILE
+              value: /run/secrets/db/password
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            privileged: false
+            capabilities: { drop: ["ALL"] }
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+            failureThreshold: 30       # até 150s para iniciar
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:               # não verifique o banco aqui
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+            failureThreshold: 3
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: db-secret
+              mountPath: /run/secrets/db
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+        - name: db-secret
+          secret:
+            secretName: minha-app-db   # criado fora do Git (Sealed/External Secrets/kubectl)
+            defaultMode: 0400

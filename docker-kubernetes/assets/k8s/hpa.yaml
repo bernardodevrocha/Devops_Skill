@@ -1,0 +1,23 @@
+# Escala automática por CPU. Requer metrics-server e "requests" no Deployment.
+# IMPORTANTE: tire "spec.replicas" do Deployment ao usar HPA (patch no
+# kustomization.yaml); senão cada "kubectl apply" volta a escala para o valor fixo.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: minha-app
+  namespace: minha-app
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: minha-app
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300   # evita sobe-e-desce

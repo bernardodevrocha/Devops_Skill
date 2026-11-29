@@ -1,0 +1,16 @@
+# Garante que manutenção de nós nunca derrube todas as réplicas.
+# Com replicas: 2, use maxUnavailable: 1 (minAvailable: 2 travaria o drain).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: minha-app
+  namespace: minha-app
+spec:
+  maxUnavailable: 1
+  # Pod que nunca ficou pronto (CrashLoop) pode ser despejado mesmo sem "orçamento":
+  # sem isso, um pod quebrado trava o drain do nó.
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: minha-app
+      app.kubernetes.io/instance: minha-app
