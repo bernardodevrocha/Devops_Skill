@@ -12,6 +12,8 @@ Pergunte em linguagem do dia a dia, sempre com opções e uma recomendada.
   mim". Se o usuário responder "não sei", use o padrão seguro e diga qual escolheu.
 - **Uma frase de contexto** antes de perguntar algo técnico: diga *por que* importa.
 - Se o pedido já for claro e o usuário for experiente, não pergunte — implemente.
+- **Não repita pergunta já respondida** em outra rodada (ex.: quem acessa e réplicas,
+  se já saiu da rodada de necessidade).
 
 ## Rodada 0 — Nível de familiaridade (só se não estiver claro)
 
@@ -22,7 +24,31 @@ Pergunte em linguagem do dia a dia, sempre com opções e uma recomendada.
 
 Ajuste o tom e a quantidade de explicação conforme a resposta.
 
-## Rodada 1 — O objetivo
+## Rodada 1 — A necessidade (quando o pedido é aberto)
+
+Use esta rodada **no lugar da seguinte** quando o usuário pergunta "qual a melhor
+forma de montar a infra / colocar no ar / hospedar?" ou ainda não escolheu a
+ferramenta. Ele não precisa saber o que é Compose ou Kubernetes: ele precisa
+dizer **o que o negócio precisa**. As perguntas e o que cada resposta decide estão
+em `decisao-infra.md` (leia antes de perguntar). Resumo:
+
+> "Quem vai usar a aplicação?"
+- Só eu / pessoas da minha empresa / qualquer um na internet
+
+> "Se ela cair por alguns minutos, qual o impacto?"
+- Nada, é teste / atrapalha, mas me viro / perco clientes ou dinheiro, não pode cair
+
+> "Se os dados do banco forem perdidos, o que acontece?"
+- Nada, são de teste / dá para refazer com esforço / são dados reais, não podem se perder
+
+> "Vai ter picos de acesso ou crescer rápido?"
+- Não / talvez, dá para ajustar na mão / sim, preciso que escale sozinho
+
+Com as respostas, **recomende a infra proporcional** (tabela de decisão em
+`decisao-infra.md`), explique por que não o mais complexo e diga o limite honesto da
+recomendação. Só depois passe às rodadas seguintes para o que faltar.
+
+## Rodada 1b — O objetivo (quando o usuário já sabe o que quer)
 
 > "O que você quer conseguir no final?"
 - Rodar minha aplicação no meu computador sem instalar tudo na mão **(→ Docker/Compose)**
@@ -84,6 +110,9 @@ em várias máquinas e substitui as que caírem."
 | Pergunta | Padrão |
 |---|---|
 | Quem acessa | Só local (`127.0.0.1`) |
+| Impacto de cair | Tolera alguns minutos fora do ar (servidor único, `restart: unless-stopped`); avise o limite |
+| Dados do banco | **Tratar como reais**: volume nomeado + rotina de backup fora do servidor + restore testado |
+| Picos de acesso | Sem escala automática; dá para ajustar na mão |
 | Réplicas | 2 em prod, 1 em dev |
 | Recursos | K8s: requests 100m CPU / 128Mi + limit de memória 512Mi (limit de CPU só em cluster compartilhado); Compose: 1 CPU / 512M / 200 pids — ajustar depois |
 | Banco | Postgres oficial, versão fixada, volume nomeado |
@@ -103,3 +132,18 @@ Usuário: "quero colocar meu projeto em docker"
    permissões de administrador, e um compose com app + Postgres. A senha do banco
    fica num arquivo separado que não vai para o Git."
 4. Implementa, valida, explica como rodar.
+
+## Exemplo de boa interação (pergunta aberta sobre infra)
+
+Usuário: "qual a melhor forma de montar a infra pra essa aplicação?"
+
+1. Lê o repositório → API Node, usa Postgres e `JWT_SECRET`.
+2. Pergunta sobre a **necessidade**, não sobre a ferramenta (uma rodada só):
+   quem vai usar, qual o impacto de cair uns minutos, o que acontece se os dados
+   forem perdidos, onde pretende rodar.
+3. Usuário: "qualquer um na internet, atrapalha mas me viro, dados reais, num VPS".
+4. Recomenda: "Compose em um servidor, com HTTPS na frente, banco sem porta exposta,
+   senhas fora do Git e **backup diário enviado para fora do servidor**. Kubernetes
+   não traria ganho para o seu caso. Limite: se o servidor cair, a aplicação fica
+   fora até ele voltar; se isso virar problema, o próximo passo é X."
+5. Implementa, valida e explica como rodar **e como restaurar o backup**.

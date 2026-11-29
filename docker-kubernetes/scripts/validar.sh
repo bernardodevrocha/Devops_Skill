@@ -120,7 +120,7 @@ if [ "${#DOCKERFILES[@]}" -gt 0 ]; then
     d="$(dirname "$f")"
     case "$DIRS_VISTOS" in *"|$d|"*) ;; *)
       DIRS_VISTOS="$DIRS_VISTOS|$d|"
-      [ -f "$d/.dockerignore" ] || echo "   [AVISO] sem .dockerignore em $d (ignore se o contexto de build for outro)"
+      [ -f "$d/.dockerignore" ] || [ -f "$d/dockerignore" ] || echo "   [AVISO] sem .dockerignore em $d (ignore se o contexto de build for outro)"
     ;; esac
   done
 fi

@@ -60,6 +60,8 @@ padrão suportado pelas imagens oficiais (postgres, mysql, mariadb).
   só para dev (código com hot-reload) e, se possível, `:ro`.
 - Faça backup de volumes antes de qualquer operação destrutiva. `docker volume rm`
   e `docker compose down -v` **apagam os dados** — sempre confirme com o usuário.
+- Volume **não é backup** (some junto com o disco). Para dados reais, veja a seção
+  "Backup" em `docker-compose.md`.
 
 ## 5. Host e daemon
 

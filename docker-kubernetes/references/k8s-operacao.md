@@ -123,3 +123,17 @@ Erros comuns e causa provável:
 | Pod `Pending` | Sem recursos no cluster ou PVC não vinculado |
 | `container has runAsNonRoot and image will run as root` | Imagem sem `USER` numérico |
 | `Read-only file system` | Falta `emptyDir` no caminho onde a app escreve |
+
+## 8. Backup e dados
+
+- **Banco gerenciado da nuvem** (com backup automático, recuperação a um ponto no
+  tempo e réplica) é a recomendação padrão para dados reais. Banco dentro do
+  cluster exige StatefulSet, backup, upgrade e failover por sua conta.
+- Se o banco ficar no cluster: use o operador mantido do banco (ex.: CloudNativePG
+  para Postgres) com backup para armazenamento de objetos, ou `CronJob` de dump com
+  `concurrencyPolicy: Forbid` enviando para fora do cluster.
+- Volumes persistentes (PVC): snapshots do provedor (`VolumeSnapshot`) ou uma
+  ferramenta de backup de cluster como Velero. Snapshot no mesmo disco não é backup.
+- **Teste o restore** em um namespace descartável. Defina com o usuário quanto de
+  dado ele aceita perder (`decisao-infra.md`, seção 4).
+- Não coloque credenciais de backup em texto no Git: use Secret externo.

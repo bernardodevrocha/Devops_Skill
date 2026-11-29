@@ -1,6 +1,6 @@
 ---
 name: docker-kubernetes
-description: Cria, revisa e corrige configurações de Docker e Kubernetes com segurança por padrão (Dockerfile, .dockerignore, docker-compose, manifests K8s, Helm/Kustomize, NetworkPolicy, RBAC, Secrets). Faz perguntas simples quando o usuário é iniciante ou o pedido é vago, e só então implementa seguindo boas práticas (usuário não-root, imagens mínimas e fixadas, limites de recursos, segredos fora do código, menor privilégio). Use sempre que o usuário mencionar Docker, container, imagem, Dockerfile, compose, "containerizar", "subir no k8s", Kubernetes, kubectl, pod, deployment, cluster, Helm, ingress ou quiser rodar/publicar uma aplicação em container — mesmo que não peça segurança explicitamente.
+description: Decide e monta a infraestrutura de uma aplicação em containers (Docker, Compose e Kubernetes) começando pela necessidade — quem vai usar, quanto pode ficar fora do ar, que dados não podem se perder — e só então implementando, com segurança por padrão. Cria, revisa e corrige Dockerfile, .dockerignore, docker-compose, manifests K8s, Helm/Kustomize, NetworkPolicy, RBAC, Secrets e backup (usuário não-root, imagens mínimas e fixadas, limites de recursos, segredos fora do código, menor privilégio). Use quando o usuário perguntar qual a melhor forma de montar a infra, hospedar, publicar, colocar no ar ou fazer deploy de uma aplicação, ou mencionar Docker, container, imagem, compose, "containerizar", servidor/VPS, Kubernetes, kubectl, pod, cluster, Helm ou ingress — mesmo sem pedir segurança e mesmo sem saber qual ferramenta usar.
 ---
 
 # Docker & Kubernetes — Seguro por padrão
@@ -28,13 +28,21 @@ YAML genérico que não serve para o caso real do usuário.
   `references/descoberta.md` — ele tem o roteiro de perguntas simples, com opções
   e padrões recomendados, para cada tipo de pedido.
 
+**Pedido aberto** ("qual a melhor forma de montar a infra?", "como coloco isso no ar?",
+"preciso de Kubernetes?"): não comece pela ferramenta. Pergunte pela **necessidade**
+(quem vai usar, impacto de cair, perda de dados, picos) — leia
+`references/decisao-infra.md` — e recomende a infra proporcional antes de escrever
+arquivos. A infra sai da necessidade, não da ferramenta de que você mais gosta.
+
 Regra de ouro das perguntas: **poucas, simples e com uma opção recomendada**.
 No máximo 3–4 por rodada. Use a ferramenta de perguntas (AskUserQuestion) quando
 disponível. Para usuários experientes com pedido claro, pule direto para a etapa 2.
 
 ### 2. Planejar e resumir
 
-Antes de gerar arquivos, diga em poucas linhas o que vai criar e as decisões de
+Antes de gerar arquivos, diga em poucas linhas o que entendeu da necessidade, o que
+recomenda e por que não o caminho mais complexo, **o limite honesto da recomendação**
+(ex.: "servidor único: se cair, fica fora até voltar") e as decisões de
 segurança principais (ex.: "imagem distroless, roda como usuário 65532, senha do
 banco via secret"). Para iniciantes, explique cada decisão com uma analogia curta.
 
@@ -44,12 +52,13 @@ Leia **apenas** a referência relevante para o pedido:
 
 | Pedido | Leia |
 |---|---|
+| Pergunta aberta sobre infra, escolher Compose x K8s, disponibilidade, perda de dados | `references/decisao-infra.md` |
 | Dockerfile / imagem / build | `references/docker-dockerfile.md` |
 | docker run, daemon, rede, volumes, segredos no Docker | `references/docker-runtime.md` |
-| docker-compose / ambiente local com vários serviços | `references/docker-compose.md` |
+| docker-compose / ambiente local com vários serviços / **backup** de dados | `references/docker-compose.md` |
 | Deployment, Service, probes, recursos, Gateway API/Ingress | `references/k8s-workloads.md` |
 | RBAC, NetworkPolicy, Pod Security, Secrets no K8s | `references/k8s-seguranca.md` |
-| Escala, rollout, HPA, PDB, Helm/Kustomize, operação | `references/k8s-operacao.md` |
+| Escala, rollout, HPA, PDB, Helm/Kustomize, operação, backup no cluster | `references/k8s-operacao.md` |
 | Revisar/auditar arquivos que já existem | `references/checklist-revisao.md` |
 
 Use os templates em `assets/` como ponto de partida — eles já vêm endurecidos.
@@ -104,6 +113,8 @@ quando o usuário perguntar ou quiser remover.
 7. **Sistema de arquivos somente leitura** quando possível, com `tmpfs`/`emptyDir`
    só onde a aplicação precisa escrever.
 8. **Health checks** (HEALTHCHECK / probes) para o orquestrador saber se está vivo.
+9. **Dados reais têm backup fora do servidor, com restore testado.** Volume não é
+   backup: some junto com o disco.
 
 ## Comandos que exigem confirmação do usuário
 
@@ -136,3 +147,7 @@ Nunca imprima o conteúdo de segredos no terminal (`kubectl get secret -o yaml`,
 Pipelines de CI/CD, Terraform/IaC de cloud e observabilidade completa serão skills
 separadas do fluxo DevOps. Se o usuário pedir, faça o mínimo necessário e avise que
 isso será aprofundado nessas etapas.
+
+Se a necessidade do usuário apontar para algo que esta skill não implementa
+(plataforma gerenciada/PaaS, vários servidores com balanceador), **diga isso com
+clareza** e cite a opção, em vez de forçar Docker/Kubernetes onde não encaixa.

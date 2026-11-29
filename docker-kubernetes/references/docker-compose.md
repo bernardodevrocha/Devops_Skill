@@ -116,3 +116,30 @@ Exemplos de healthcheck:
   construa no CI e faça `pull`).
 - Valide antes de subir: `docker compose config` (mostra o arquivo final resolvido —
   cuidado: ele **exibe valores de variáveis**; não cole a saída em lugares públicos).
+- **Um servidor é ponto único de falha:** `restart` reinicia o container, não protege
+  contra falha da máquina ou do disco. Se o usuário disse que a aplicação não pode
+  cair, veja `decisao-infra.md` (seção 3) antes de seguir com Compose.
+
+## Backup
+
+Com Compose em servidor, **volume não é backup** (some junto com o disco). Se há
+dados reais, entregue uma rotina de backup, não só o volume. Escolha a frequência
+pelo quanto o usuário aceita perder (`decisao-infra.md`, seção 4).
+
+Postgres (ajuste serviço, usuário e banco; o do template é `db`, `app`, `app`):
+```bash
+# Backup (formato custom, compacto e restaurável seletivamente)
+docker compose exec -T db pg_dump -U app -Fc app > "backup-$(date +%F-%H%M).dump"
+
+# Restore — DESTRUTIVO (sobrescreve o banco): confirme com o usuário antes
+docker compose exec -T db pg_restore -U app -d app --clean --if-exists < backup-AAAA-MM-DD-HHMM.dump
+```
+- Agende (cron ou systemd timer), **envie a cópia para fora do servidor**
+  (armazenamento de objetos, outro servidor) e defina por quantos dias manter.
+- O arquivo de backup contém **todos os dados**: permissão `600`, fora do Git e
+  idealmente criptografado antes de sair da máquina.
+- **Teste o restore** em um banco descartável ao menos uma vez e depois
+  periodicamente. Backup nunca restaurado é uma suposição, não uma garantia.
+- Uploads de usuários em volume: copie o volume (`docker run --rm -v VOLUME:/dados:ro
+  -v "$PWD":/backup alpine tar czf /backup/uploads.tgz -C /dados .`) e trate igual.
+- Não imprima nem cole o conteúdo do dump no terminal ou na conversa.
