@@ -113,6 +113,28 @@ Achou um segredo real no Git? Ela avisa: **remover do arquivo não basta**, é p
 
 ---
 
+## 🖼️ Só tem o desenho? Ela analisa o diagrama
+
+Mande um print, PNG, PDF ou export do draw.io/Excalidraw e peça *"analisa essa arquitetura"*. Ela faz uma
+**leitura cínica**: o diagrama mostra o caminho feliz, e ela procura o que ele esconde.
+
+1. **Inventário antes de julgar**: transcreve blocos, setas e fronteiras, e separa o que está **mostrado**, o que
+   está **ausente** do desenho (vira pergunta, não acusação) e o que é **suposição**. Rótulo ilegível não é chutado.
+2. **Teste de 3 minutos**: fronteira desenhada que não existe de verdade (ex.: VPS de um provedor "dentro" da VPC
+   de outro), setas sem protocolo, fronteira de confiança ausente, estado disfarçado de stateless, falta de caminho
+   de falha, dependências externas sem dono.
+3. **Roteiro por camada**: entrada, rede, compute, dados e mensageria, identidade e segredos, observabilidade.
+4. **Trace + caneta vermelha**: percorre uma requisição real salto a salto e "apaga" uma AZ, o banco, o cache, o
+   NAT e cada dependência externa para achar os **SPOFs**.
+5. **Relatório** com achados 🔴 Bloqueante / 🟠 Alto / 🟡 Médio, os artefatos que não cabem no PNG (RPO/RTO, QPS,
+   IaC real, estratégia de migration) e **perguntas para quem desenhou**, com os nomes dos componentes do seu
+   diagrama.
+
+Se o repositório tiver IaC, manifests ou compose, ela compara com o desenho: **divergência também é achado**.
+A análise cobre a infra inteira; a implementação das correções segue o escopo Docker/Kubernetes.
+
+---
+
 ## 🚀 Instalação
 
 Copie a pasta para o diretório de skills do Claude Code:
@@ -132,7 +154,7 @@ cp -r ./docker-kubernetes ~/.claude/skills/
 ```
 
 Não há comando para decorar: a skill é acionada sozinha quando você fala de Docker, container, compose,
-Kubernetes, `kubectl`, deploy ou quer "subir/publicar uma aplicação".
+Kubernetes, `kubectl`, deploy, quer "subir/publicar uma aplicação" ou manda um diagrama de arquitetura para analisar.
 
 ### Frases que ativam
 
@@ -140,6 +162,7 @@ Kubernetes, `kubectl`, deploy ou quer "subir/publicar uma aplicação".
 - "como eu coloco isso no ar?" / "preciso de kubernetes?"
 - "quero colocar meu projeto em docker"
 - "revisa meu Dockerfile e o compose, acho que tá inseguro"
+- "analisa esse diagrama da nossa arquitetura, onde estão os pontos únicos de falha?" *(com a imagem anexada)*
 - "cria os manifests pra subir essa API no kubernetes com 3 réplicas"
 - "o que é kubernetes? preciso disso pro meu site?"
 
@@ -161,7 +184,8 @@ docker-kubernetes/
 │   ├── k8s-workloads.md         # Deployment, probes, recursos, Service/Gateway API
 │   ├── k8s-seguranca.md         # PSA, RBAC, NetworkPolicy, Secrets, cotas
 │   ├── k8s-operacao.md          # rollout, PDB, HPA, Kustomize/Helm, diagnóstico
-│   └── checklist-revisao.md     # auditoria de arquivos existentes
+│   ├── checklist-revisao.md     # auditoria de arquivos existentes
+│   └── revisao-diagrama.md      # análise de diagrama/imagem de arquitetura
 ├── assets/                      # templates já endurecidos
 │   ├── docker/                  # Dockerfiles (node, python, go, java), dockerignore, compose.yaml
 │   └── k8s/                     # namespace, SA, deployment, service, gateway, ingress,

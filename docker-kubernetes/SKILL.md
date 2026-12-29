@@ -1,6 +1,6 @@
 ---
 name: docker-kubernetes
-description: Use quando o usuário perguntar qual a melhor forma de montar a infra, hospedar, publicar, colocar no ar ou fazer deploy de uma aplicação, ou mencionar Docker, container, imagem, compose, "containerizar", servidor/VPS, Kubernetes, kubectl, pod, cluster, Helm ou ingress — mesmo sem pedir segurança e mesmo sem saber qual ferramenta usar. Decide e monta a infraestrutura de uma aplicação em containers (Docker, Compose e Kubernetes) começando pela necessidade — quem vai usar, quanto pode ficar fora do ar, que dados não podem se perder — e só então implementando, com segurança por padrão. Cria, revisa e corrige Dockerfile, .dockerignore, docker-compose, manifests K8s, Helm/Kustomize, NetworkPolicy, RBAC, Secrets e backup (usuário não-root, imagens mínimas e fixadas, limites de recursos, segredos fora do código, menor privilégio).
+description: Use quando o usuário perguntar qual a melhor forma de montar a infra, hospedar, publicar, colocar no ar ou fazer deploy de uma aplicação, enviar um diagrama ou imagem de arquitetura para analisar, ou mencionar Docker, container, imagem, compose, "containerizar", servidor/VPS, Kubernetes, kubectl, pod, cluster, Helm ou ingress — mesmo sem pedir segurança e mesmo sem saber qual ferramenta usar. Decide e monta a infraestrutura de uma aplicação em containers (Docker, Compose e Kubernetes) começando pela necessidade — quem vai usar, quanto pode ficar fora do ar, que dados não podem se perder — e só então implementando, com segurança por padrão. Audita diagramas de arquitetura (SPOF, fronteiras de confiança, caminho de falha). Cria, revisa e corrige Dockerfile, .dockerignore, docker-compose, manifests K8s, Helm/Kustomize, NetworkPolicy, RBAC, Secrets e backup.
 ---
 
 # Docker & Kubernetes — Seguro por padrão
@@ -17,6 +17,12 @@ Siga estas etapas em ordem. Elas existem para evitar o erro mais comum: gerar
 YAML genérico que não serve para o caso real do usuário.
 
 ### 1. Entender o contexto (antes de escrever qualquer arquivo)
+
+**Diagrama ou imagem da arquitetura** (print, PNG, PDF, export de draw.io/Excalidraw):
+este caso tem roteiro próprio. Leia `references/revisao-diagrama.md` e siga-o do
+inventário ao relatório, no lugar do resto desta etapa: a análise não espera
+respostas, e o que faltar vira suposição declarada e pergunta no final. A entrega é
+o relatório; as etapas 2–5 só começam se o usuário pedir para aplicar as correções.
 
 - Olhe o projeto primeiro: linguagem (`package.json`, `requirements.txt`, `go.mod`,
   `pom.xml`...), Dockerfiles/manifests existentes, porta usada, comando de start.
@@ -60,6 +66,7 @@ Leia **apenas** a referência relevante para o pedido:
 | RBAC, NetworkPolicy, Pod Security, Secrets no K8s | `references/k8s-seguranca.md` |
 | Escala, rollout, HPA, PDB, Helm/Kustomize, operação, backup no cluster | `references/k8s-operacao.md` |
 | Revisar/auditar arquivos que já existem | `references/checklist-revisao.md` |
+| Analisar diagrama/imagem da arquitetura (SPOF, rede, dados, falhas) | `references/revisao-diagrama.md` |
 
 Use os templates em `assets/` como ponto de partida — eles já vêm endurecidos.
 Adapte ao projeto (porta, comando, caminhos); não copie cegamente.
@@ -146,8 +153,10 @@ Nunca imprima o conteúdo de segredos no terminal (`kubectl get secret -o yaml`,
 
 Pipelines de CI/CD, Terraform/IaC de cloud e observabilidade completa serão skills
 separadas do fluxo DevOps. Se o usuário pedir, faça o mínimo necessário e avise que
-isso será aprofundado nessas etapas.
+isso será aprofundado nessas etapas. Na revisão de diagrama, analise a infra inteira
+(rede de cloud, IAM, WAF incluídos); só a implementação fica restrita a Docker/Kubernetes.
 
 Se a necessidade do usuário apontar para algo que esta skill não implementa
-(plataforma gerenciada/PaaS, vários servidores com balanceador), **diga isso com
+(plataforma gerenciada/PaaS, balanceamento entre vários servidores — a skill monta o
+Compose de cada servidor, não o balanceador entre eles), **diga isso com
 clareza** e cite a opção, em vez de forçar Docker/Kubernetes onde não encaixa.
