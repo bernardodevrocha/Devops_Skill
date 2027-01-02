@@ -10,17 +10,21 @@ Classifique cada achado e apresente em tabela, do mais grave ao menos grave:
 |---|---|
 | 🔴 Crítico | Exposição imediata: segredo vazado, `privileged`, docker.sock, porta de banco aberta na internet, `cluster-admin` |
 | 🟠 Alto | Roda como root, sem limites de recurso, imagem `latest`, sem NetworkPolicy |
-| 🟡 Médio | Sem probes/healthcheck, FS gravável, sem PDB, imagem grande |
+| 🟡 Médio | Sem probes/healthcheck, FS gravável, sem PDB, sobra de build na imagem final |
 | 🔵 Baixo | Labels, organização, cache de build |
 
 Para cada achado: **arquivo:linha → problema → risco em uma frase → correção**.
 Depois pergunte se o usuário quer que você aplique as correções (todas ou por
 severidade). Se encontrar um segredo real commitado, avise que **trocar o segredo**
 é obrigatório — remover do arquivo não basta, ele continua no histórico do Git.
+Senha de banco (`POSTGRES_PASSWORD`, `MYSQL_ROOT_PASSWORD`...) só vale na primeira
+inicialização do volume: com o volume já criado, trocar a variável não troca a
+senha. Troque no banco (`ALTER USER ... PASSWORD`) e depois na variável.
 
 ## Dockerfile
 - [ ] Imagem base com versão fixa (ideal: digest), oficial/verificada, mínima
-- [ ] Multi-stage; ferramentas de build fora da imagem final
+- [ ] Imagem final sem sobra de build (compiladores, SDK, `devDependencies`, pacotes
+      `-dev`); havendo sobra, multi-stage (veredito em `analise-multistage.md`)
 - [ ] `USER` numérico não-root
 - [ ] Sem segredos em `ENV`, `ARG`, `COPY` ou camadas
 - [ ] `.dockerignore` existe e cobre `.git`, `.env*`, chaves, `node_modules`

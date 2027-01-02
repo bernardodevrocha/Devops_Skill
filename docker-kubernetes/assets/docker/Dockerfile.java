@@ -22,5 +22,7 @@ USER 65532:65532
 EXPOSE 8080
 # A JVM respeita o limite de memória do container com MaxRAMPercentage
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+# Sem HEALTHCHECK: não há shell nem cliente HTTP nesta imagem. No K8s use httpGet;
+# no Compose, ver references/docker-dockerfile.md, seção 6.
 # Entrypoint da imagem já é "java -jar"
 CMD ["app.jar"]

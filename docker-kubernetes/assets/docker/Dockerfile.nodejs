@@ -17,9 +17,10 @@ COPY package.json package-lock.json ./
 #   docker build --secret id=npm_token,env=NPM_TOKEN .
 # --ignore-scripts: não executa scripts de instalação (postinstall) das dependências,
 # um vetor comum de ataque de supply chain. Limitação: pacotes que compilam ou baixam
-# binário no install (bcrypt, sharp, prisma, esbuild...) ficam quebrados. Para eles,
+# binário no install (prisma, sharp, esbuild...) podem ficar quebrados. Para eles,
 # mantenha a flag e libere só o pacote necessário, nomeando-o:
-#   npm ci --omit=dev --ignore-scripts && npm rebuild bcrypt sharp
+#   npm ci --omit=dev --ignore-scripts && npm rebuild <pacote>
+# O bcrypt 6 traz o binário pronto e funciona com a flag.
 # (compilar módulo nativo pode exigir: apt-get install -y --no-install-recommends python3 make g++)
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --omit=dev --ignore-scripts
@@ -45,6 +46,9 @@ COPY --from=build /app/dist         ./dist
 COPY package.json ./
 USER 65532:65532
 EXPOSE 3000
-# Distroless não tem shell/curl: health check fica no Compose/K8s (HTTP probe).
+# Distroless não tem shell nem curl: o próprio Node consulta a rota (ajuste /healthz).
+# O Compose herda este HEALTHCHECK; o Kubernetes o ignora e usa as probes.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD ["/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 # O entrypoint da imagem já é "node".
 CMD ["dist/server.js"]

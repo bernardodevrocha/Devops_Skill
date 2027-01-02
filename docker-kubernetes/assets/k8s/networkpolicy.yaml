@@ -29,7 +29,7 @@ spec:
         - { protocol: UDP, port: 53 }
         - { protocol: TCP, port: 53 }
 ---
-# 3) Gateway (proxy de entrada) -> app, na porta do container (3000 = Dockerfile.node).
+# 3) Gateway (proxy de entrada) -> app, na porta do container (3000 = Dockerfile.nodejs).
 # Ajuste o namespace onde rodam os proxies do seu controller:
 #   Envoy Gateway: envoy-gateway-system | Traefik: traefik | Istio: o do Gateway
 apiVersion: networking.k8s.io/v1

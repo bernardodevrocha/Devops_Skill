@@ -1,0 +1,53 @@
+# ---------------------------------------------------------------
+# Proxy HTTPS (Caddy) na frente da aplicação, para servidor público.
+# Antes de subir:
+#   1. aponte o domínio para o servidor e libere as portas 80 e 443;
+#   2. crie um .env com DOMINIO=app.seudominio.com;
+#   3. ajuste no Caddyfile o nome do serviço e a porta da aplicação.
+# Subir:  docker compose -f compose.yaml -f compose.proxy.yaml up -d
+# ---------------------------------------------------------------
+services:
+  proxy:
+    image: caddy:2.11-alpine           # produção: fixe a versão completa ou digest
+    ports:
+      - "80:80"                        # público de propósito: é a porta de entrada
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO: ${DOMINIO:-localhost}   # sem DOMINIO, certificado local só para teste
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data               # certificados: não apague
+      - caddy-config:/config
+    # ATENÇÃO: a imagem oficial do Caddy roda como root (exceção ao princípio 1).
+    # Fica sem nenhuma capability além de abrir as portas 80 e 443.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - "no-new-privileges:true"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+          pids: 100
+    networks: [frontend]
+    restart: unless-stopped
+    logging:
+      driver: local
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  frontend: {}
+
+volumes:
+  caddy-data: {}
+  caddy-config: {}

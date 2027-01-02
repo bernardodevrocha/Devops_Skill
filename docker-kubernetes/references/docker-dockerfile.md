@@ -30,9 +30,15 @@ o porquê de cada escolha para você adaptar com critério.
 
 ## 2. Multi-stage build
 
+Se compensa ou não, decide `analise-multistage.md`. Aqui é como montar.
+
 Separe **build** (compiladores, dependências de dev) de **runtime** (só o necessário
 para executar). Benefícios: imagem menor, menos CVEs, nenhuma ferramenta de build
 disponível para um invasor.
+
+- Nomeie os estágios (`AS build`) e copie para o final só o artefato e o que o runtime usa.
+- Um estágio `dev` ou `test` à parte é escolhido com `docker build --target <nome>` e
+  fica fora da imagem de produção.
 
 ```dockerfile
 FROM golang:1.27 AS build
@@ -93,9 +99,20 @@ Para chaves SSH (repos privados): `RUN --mount=type=ssh ...` + `docker build --s
   o processo recebe sinais (SIGTERM) e desliga corretamente.
 - Se a app não trata sinais ou cria processos filhos, use `docker run --init` ou
   `tini` como entrypoint.
-- **`HEALTHCHECK`** em imagens que têm como executá-lo (curl/wget/python). Em
-  distroless não há shell — deixe o health check para o Compose/Kubernetes ou
-  embuta um subcomando `/app healthcheck` no próprio binário.
+- **`HEALTHCHECK`** no Dockerfile. O teste do Compose também roda **dentro** do
+  container, então o que vale é o que a imagem consegue executar:
+
+  | Imagem | Como testar |
+  |---|---|
+  | Node (`slim` ou distroless) | o próprio Node com `fetch` (`Dockerfile.nodejs`; em distroless o caminho é `/nodejs/bin/node`) |
+  | Python | `python -c` com `urllib` (`Dockerfile.python`) |
+  | Alpine / nginx | `wget -q -O /dev/null <url>` |
+  | Distroless Go ou binário estático | subcomando `/app healthcheck` no binário; muda o código, então pergunte antes |
+  | Distroless Java | sem opção pronta: `httpGet` no K8s ou monitor externo |
+
+  Sem opção, entregue sem `HEALTHCHECK` e diga o limite: o Compose reinicia o
+  processo que morre, mas não percebe o que travou. No Kubernetes, as probes
+  `httpGet` cobrem todos os casos.
 - `EXPOSE` documenta a porta; use portas > 1024 (não-root não pode abrir < 1024 sem capability).
 - `WORKDIR` explícito; nunca trabalhe em `/`.
 

@@ -1,10 +1,11 @@
 # ---------------------------------------------------------------
 # App + Postgres, seguro por padrão. Versões revisadas em 2026-11.
-# Porta 3000 e UID 65532 = Dockerfile.node. Outra linguagem? Ajuste "ports" e
+# Porta 3000 e UID 65532 = Dockerfile.nodejs. Outra linguagem? Ajuste "ports" e
 # "user" (tabela "Porta e UID por template" no SKILL.md).
 # Antes de subir:
-#   mkdir -p secrets && openssl rand -base64 32 > secrets/db_password.txt
-#   echo "secrets/" >> .gitignore
+#   bash:  mkdir -p secrets && openssl rand -hex 32 > secrets/db_password.txt
+#   PowerShell: ver "Segredos" em references/docker-compose.md (">" grava UTF-16)
+#   adicione "secrets/" ao .gitignore
 #   docker compose up -d --build
 # ---------------------------------------------------------------
 name: minha-app
@@ -13,8 +14,8 @@ services:
   app:
     build: .
     image: minha-app:dev
-    # Só acessível no próprio computador. Para servidor, coloque um proxy HTTPS
-    # (Caddy/Traefik) na frente e remova esta publicação.
+    # Só acessível no próprio computador. Para servidor, some o proxy HTTPS:
+    # docker compose -f compose.yaml -f compose.proxy.yaml up -d
     ports:
       - "127.0.0.1:3000:3000"
     environment:
@@ -22,6 +23,7 @@ services:
       DB_NAME: app
       DB_USER: app
       DB_PASSWORD_FILE: /run/secrets/db_password   # a app lê a senha do arquivo
+      # App que só lê DATABASE_URL? Ver "Segredos" em references/docker-compose.md.
     secrets: [db_password]
     depends_on:
       db:
@@ -39,6 +41,7 @@ services:
           cpus: "1.0"
           memory: 512M
           pids: 200
+    # O health check da app vem do HEALTHCHECK do Dockerfile.
     networks: [frontend, backend]
     restart: unless-stopped
     logging:
@@ -56,7 +59,7 @@ services:
       # Postgres 18+: monte /var/lib/postgresql (não mais .../data)
       - db-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -69,7 +72,9 @@ services:
     deploy:
       resources:
         limits:
+          cpus: "1.0"
           memory: 1G
+          pids: 200
     networks: [backend]
     restart: unless-stopped
 

@@ -137,8 +137,8 @@ if [ "${#COMPOSES[@]}" -gt 0 ]; then
   for f in "${COMPOSES[@]}"; do
     grep -nE 'privileged:[[:space:]]*true|docker\.sock|network_mode:[[:space:]]*"?host' "$f" \
       && falha CRÍTICO "$f tem configuração privilegiada"
-    grep -nE '^[[:space:]]*-[[:space:]]*"?[0-9]+:[0-9]+"?[[:space:]]*$' "$f" \
-      && echo "   [AVISO] $f publica porta em todas as interfaces (use 127.0.0.1:host:container)"
+    grep -nE '^[[:space:]]*-[[:space:]]*"?[0-9]+:[0-9]+"?[[:space:]]*(#.*)?$' "$f" \
+      && echo "   [AVISO] $f publica porta em todas as interfaces (use 127.0.0.1:host:container; proxy HTTPS público é a exceção)"
     ruins="$(yaml_imagens "$f" | imagens_sem_versao)"
     if [ -n "$ruins" ]; then
       printf '%s\n' "$ruins"

@@ -11,7 +11,7 @@ metadata:
     # As réplicas já são espalhadas por nó com topologySpreadConstraints (abaixo),
     # alternativa mais nova e flexível que podAntiAffinity.
     ignore-check.kube-linter.io/no-anti-affinity: "usa topologySpreadConstraints"
-# Porta 3000 e UID 65532 = Dockerfile.node. Outra linguagem? Ajuste containerPort,
+# Porta 3000 e UID 65532 = Dockerfile.nodejs. Outra linguagem? Ajuste containerPort,
 # runAsUser/runAsGroup/fsGroup e a porta do networkpolicy.yaml (tabela no SKILL.md).
 spec:
   # Sem HPA: número fixo de réplicas. COM HPA: remova este campo (patch pronto no

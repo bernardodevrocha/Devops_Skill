@@ -1,0 +1,29 @@
+# syntax=docker/dockerfile:1
+# ---------------------------------------------------------------
+# Site estático (React, Vue, Vite...) — o Node constrói, o nginx serve
+# Ajuste: comando de build e pasta de saída (dist/ no Vite, build/ no Create React App).
+# Copie também o nginx.conf para a raiz do contexto.
+# No compose: porta 8080, user "101:101", tmpfs /tmp, sem banco e sem segredos.
+# Tudo o que entra no build vai para o navegador: nunca passe segredo em variável VITE_*.
+# Produção: fixe as imagens por digest (FROM imagem:tag@sha256:...).
+# ---------------------------------------------------------------
+ARG NODE_VERSION=24
+
+FROM node:${NODE_VERSION}-trixie-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci
+COPY . .
+RUN npm run build
+
+# Sem Node nem código-fonte: só o resultado do build e o servidor web
+FROM nginxinc/nginx-unprivileged:1.30-alpine AS runtime
+LABEL org.opencontainers.image.description="meu-site" \
+      org.opencontainers.image.source="https://github.com/ORG/REPO"
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+USER 101:101
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]

@@ -7,36 +7,40 @@
 .gitattributes
 
 # Segredos e credenciais
-.env
-.env.*
-!.env.example
-secrets/
-*.pem
-*.key
-*.crt
-*.p12
-*.pfx
-id_rsa*
-.npmrc
-.pypirc
-kubeconfig
-*.kubeconfig
+# "**/" vale em qualquer pasta; sem ele o padrão só vale na raiz do contexto.
+# Front-end com Vite e afins: o build lê .env.production; libere só se não tiver segredo.
+**/.env
+**/.env.*
+!**/.env.example
+**/secrets/
+**/*.pem
+**/*.key
+**/*.crt
+**/*.p12
+**/*.pfx
+**/id_rsa*
+**/.npmrc
+**/.pypirc
+**/kubeconfig
+**/*.kubeconfig
 
 # Dependências e artefatos gerados (são recriados no build)
-node_modules/
+**/node_modules/
 dist/
 build/
 target/
-.venv/
-venv/
-__pycache__/
-*.pyc
+**/.venv/
+**/venv/
+**/__pycache__/
+**/*.pyc
 coverage/
-.pytest_cache/
+**/.pytest_cache/
 
 # Docker / K8s / CI (não fazem parte da aplicação)
 Dockerfile*
 compose*.yaml
+compose*.yml
+docker-compose*.yaml
 docker-compose*.yml
 k8s/
 .github/
@@ -46,6 +50,6 @@ k8s/
 .vscode/
 .idea/
 *.swp
-.DS_Store
+**/.DS_Store
 Thumbs.db
-*.log
+**/*.log

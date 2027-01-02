@@ -9,7 +9,8 @@ ARG GO_VERSION=1.27
 
 FROM golang:${GO_VERSION} AS build
 WORKDIR /src
-COPY go.mod go.sum ./
+# go.sum* : o build também funciona em projeto sem dependências externas
+COPY go.mod go.sum* ./
 RUN --mount=type=cache,target=/go/pkg/mod \
     go mod download && go mod verify
 COPY . .

@@ -2,7 +2,8 @@
 
 ## 1. Rodando um container com segurança
 
-Comando base endurecido (adapte):
+Comando base endurecido (adapte). No Git Bash, rode antes `export MSYS_NO_PATHCONV=1`,
+ou `/tmp` vira um caminho do Windows e o comando falha:
 
 ```bash
 docker run -d --name minha-app \

@@ -161,6 +161,7 @@ Kubernetes, `kubectl`, deploy, quer "subir/publicar uma aplicação" ou manda um
 - "qual a melhor forma de montar a infra pra essa aplicação?"
 - "como eu coloco isso no ar?" / "preciso de kubernetes?"
 - "quero colocar meu projeto em docker"
+- "vale a pena usar multi-stage nesse projeto? minha imagem está enorme"
 - "revisa meu Dockerfile e o compose, acho que tá inseguro"
 - "analisa esse diagrama da nossa arquitetura, onde estão os pontos únicos de falha?" *(com a imagem anexada)*
 - "cria os manifests pra subir essa API no kubernetes com 3 réplicas"
@@ -178,6 +179,7 @@ docker-kubernetes/
 ├── references/                  # lidos sob demanda, só o relevante ao pedido
 │   ├── descoberta.md            # roteiro de perguntas sobre a necessidade
 │   ├── decisao-infra.md         # da necessidade à recomendação (Compose x K8s, HA, backup)
+│   ├── analise-multistage.md    # dependências, serviços, build x runtime: multi-stage compensa?
 │   ├── docker-dockerfile.md     # imagem, build, multi-stage, segredos no build
 │   ├── docker-runtime.md        # docker run, daemon, rede, volumes, segredos
 │   ├── docker-compose.md        # compose seguro, redes, healthchecks
@@ -187,7 +189,8 @@ docker-kubernetes/
 │   ├── checklist-revisao.md     # auditoria de arquivos existentes
 │   └── revisao-diagrama.md      # análise de diagrama/imagem de arquitetura
 ├── assets/                      # templates já endurecidos
-│   ├── docker/                  # Dockerfiles (node, python, go, java), dockerignore, compose.yaml
+│   ├── docker/                  # Dockerfiles (node, python, go, java, static), dockerignore,
+│   │                            # compose.yaml, compose.proxy.yaml, Caddyfile, nginx.conf
 │   └── k8s/                     # namespace, SA, deployment, service, gateway, ingress,
 │                                # networkpolicy, pdb, hpa, kustomization
 └── scripts/

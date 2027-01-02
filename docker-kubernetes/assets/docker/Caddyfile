@@ -1,0 +1,10 @@
+# HTTPS automático. Troque "app:3000" pelo serviço e porta do seu compose.
+{$DOMINIO} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	reverse_proxy app:3000
+}
